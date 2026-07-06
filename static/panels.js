@@ -313,7 +313,7 @@ async function switchPanel(name, opts = {}) {
     });
   }
   // Lazy-load panel data
-  if (nextPanel === 'home') _focusHomeComposer();
+  if (nextPanel === 'home') { _focusHomeComposer(); if (typeof loadHome === 'function') loadHome(); }
   if (nextPanel === 'overview') await loadOverview();
   if (nextPanel === 'repos') await loadRepos();
   if (nextPanel === 'lineage') await loadLineage();
