@@ -24,10 +24,12 @@ def test_home_composer_and_quick_launch_retained():
     assert 'onclick="homeQuickPrompt(this)"' in INDEX
 
 
-def test_home_has_three_command_center_mounts():
+def test_home_has_command_center_mounts():
     assert 'id="homeReports"' in INDEX
     assert 'id="homeBacklog"' in INDEX
     assert 'id="homeSearch"' in INDEX
+    # Phase 5: the knowledge-graph mount point (delegated to mountGraph).
+    assert 'id="homeGraph"' in INDEX
     assert 'class="home-cc"' in INDEX
 
 
@@ -46,6 +48,7 @@ def test_home_shell_delegates_to_extension_and_is_data_free():
     assert "mountReports" in HOME
     assert "mountBacklog" in HOME
     assert "mountSearch" in HOME
+    assert "mountGraph" in HOME
     assert "window.loadHome = loadHome" in HOME
     # SHELL ONLY (D1): no sidecar fetches or gbauto route strings in fork core.
     assert "127.0.0.1:8791" not in HOME

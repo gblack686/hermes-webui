@@ -7,10 +7,11 @@
  * gbauto-dashboard extension is installed, delegates the whole mount to the
  * matching `window.gbautoHome` method:
  *   window.gbautoHome = { mountReports(el, opts), mountBacklog(el, opts),
- *                         mountSearch(el, opts) }   // any subset may exist
- * (mountSearch is a Phase 4 follow-on; until the extension provides it the shell
- * keeps its own empty state.) If a method is absent or throws, we fall back to
- * the shell empty state so a mount is never blank.
+ *                         mountSearch(el, opts), mountGraph(el, opts) } // any subset
+ * (mountSearch is a Phase 4 follow-on and mountGraph a Phase 5 one; until the
+ * extension provides each the shell keeps its own empty state.) If a method is
+ * absent or throws, we fall back to the shell empty state so a mount is never
+ * blank.
  */
 (function () {
   'use strict';
@@ -30,6 +31,11 @@
       id: 'homeSearch', method: 'mountSearch', title: 'Search',
       empty: 'Universal search over plans, reports, and commits appears here ' +
         'when the gbauto-dashboard extension is enabled.'
+    },
+    {
+      id: 'homeGraph', method: 'mountGraph', title: 'Knowledge graph',
+      empty: 'An interactive graph of the knowledge base appears here when the ' +
+        'gbauto-dashboard extension and its loopback sidecar are enabled.'
     }
   ];
 
