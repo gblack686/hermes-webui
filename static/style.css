@@ -4757,6 +4757,15 @@ main.main.showing-pluginhub > #mainPluginhub{display:flex;overflow-y:auto;}
 .home-chat-route-strip button{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font-size:13px;font-weight:500;cursor:pointer;transition:background .15s,border-color .15s;}
 .home-chat-route-strip button:hover{background:var(--hover-bg);border-color:var(--accent);}
 .home-chat-route-strip button svg{color:var(--muted);}
+/* Command-center mounts (WebUI command center Phase 3). Shell layout only; the
+   widget interiors are owned by the gbauto-dashboard extension (aura tokens). */
+.home-cc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;}
+.home-cc-mount{min-width:0;}
+.home-cc-mount--wide{grid-column:1 / -1;}
+.home-cc-mount:empty{display:none;}
+.home-cc-empty{padding:22px 16px;border:1px dashed var(--border);border-radius:10px;background:var(--surface);}
+.home-cc-empty h3{margin:0 0 6px;font-size:14px;color:var(--text);font-family:var(--font-ui);}
+@media (max-width:720px){.home-cc{grid-template-columns:1fr;}}
 .home-panel-body{padding:16px;display:flex;flex-direction:column;gap:14px;}
 .home-panel-lede{margin:0;color:var(--muted);font-size:13px;line-height:1.5;}
 .home-panel-links{display:flex;flex-direction:column;gap:8px;}
