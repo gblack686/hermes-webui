@@ -7,8 +7,7 @@ name: gbauto Tests
 # this job just gives contributors a quick green/red on the gbauto modules.
 
 on:
-  push:
-  pull_request:
+  workflow_call:
 
 jobs:
   gbauto-tests:

@@ -1,10 +1,7 @@
 name: Tests
 
 on:
-  pull_request:
-    branches: [master]
-  push:
-    branches: [master]
+  workflow_call:
 
 jobs:
   # Forward-looking Python lint gate (ruff). The Python twin of the ESLint runtime
