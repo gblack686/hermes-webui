@@ -1,0 +1,50 @@
+name: CI
+
+# Runtime CI orchestrator for the gbauto Hermes WebUI fork. It keeps the
+# public PR/push surface on master in one workflow while preserving the
+# existing test and gbauto fast-signal jobs as reusable local workflow calls.
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  tests:
+    name: Tests
+    uses: ./.github/workflows/tests.yml
+
+  gbauto-tests:
+    name: gbauto Tests
+    uses: ./.github/workflows/gbauto-tests.yml
+
+  all-checks-pass:
+    name: All required checks pass
+    needs:
+      - tests
+      - gbauto-tests
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Evaluate job results
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "$RESULTS" | python3 -c "
+          import json, sys
+          results = json.load(sys.stdin)
+          failed = [r for r in results if r == 'failure']
+          cancelled = [r for r in results if r == 'cancelled']
+          if failed or cancelled:
+              print(f'::error::{len(failed)} failed and {len(cancelled)} cancelled job(s)')
+              sys.exit(1)
+          print('All checks passed (or were skipped)')
+          "
