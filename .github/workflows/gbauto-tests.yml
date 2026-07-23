@@ -13,36 +13,25 @@ on:
 jobs:
   gbauto-tests:
     name: gbauto-tests
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-          cache: 'pip'
-          cache-dependency-path: |
-            **/setup.cfg
-            **/requirements*.txt
-            **/pyproject.toml
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements-dev.txt
-
-      - name: Run gbauto module tests (hermetic — no secrets, no network)
-        run: |
-          python -m pytest -q \
-            tests/test_snapshot.py \
-            tests/test_supabase_health.py \
-            tests/test_langfuse_bridge.py \
-            tests/test_gcs_documents.py \
-            tests/test_agent_config_schema.py \
-            tests/test_env_vars.py \
-            tests/test_gbauto_agent_profiles.py \
-            tests/test_achievements.py \
-            tests/test_sankey_explorer.py \
-            tests/test_dashboard_probe.py
+    uses: gbauto/gbautomation/.github/workflows/reusable-pr-gate.yml@5bcb4f40e0dc65d5c5f838bbd16794bda185940d
+    with:
+      repo_profile: hermes-webui
+      language: python
+      python_versions: '["3.12"]'
+      install_command: |
+        python -m pip install --upgrade pip
+        pip install -r requirements-dev.txt
+      test_command: >-
+        python -m pytest -q
+        tests/test_snapshot.py
+        tests/test_supabase_health.py
+        tests/test_langfuse_bridge.py
+        tests/test_gcs_documents.py
+        tests/test_agent_config_schema.py
+        tests/test_env_vars.py
+        tests/test_gbauto_agent_profiles.py
+        tests/test_achievements.py
+        tests/test_sankey_explorer.py
+        tests/test_dashboard_probe.py
+      actionlint_enabled: false
+      required_check_alias: gbauto-tests

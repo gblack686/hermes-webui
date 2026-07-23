@@ -70,7 +70,9 @@ jobs:
         run: python3 scripts/scope_undef_gate.py
 
   test:
-    runs-on: ubuntu-latest
+    # Keep the visible matrix axes intact while moving the common checkout,
+    # Python setup, install, and test-command envelope to the gbauto catalog.
+    uses: gbauto/gbautomation/.github/workflows/reusable-pr-gate.yml@5bcb4f40e0dc65d5c5f838bbd16794bda185940d
     strategy:
       # Don't cancel the other shards/versions when one fails — we want the full
       # failure picture across the matrix in a single run.
@@ -85,36 +87,25 @@ jobs:
         # Using 1-based ids would crash the out-of-range job AND silently skip
         # shard 0's tests.
         shard: [0, 1, 2, 3, 4]
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python-version }}
-          cache: 'pip'
-          cache-dependency-path: |
-            **/setup.cfg
-            **/requirements*.txt
-            **/pyproject.toml
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install "pyyaml>=6.0" pytest pytest-timeout pytest-asyncio pytest-shard
-          # ruff is installed so tests/test_ruff_forward_lint.py runs its E9/F821
-          # tree-clean assertions in-suite (mirrors how eslint is available for
-          # tests/test_static_js_runtime_lint.py). If install fails the test
-          # skips cleanly — it never blocks the matrix.
-          pip install ruff || echo "ruff install failed — test_ruff_forward_lint.py will skip"
-          # Install the `mcp` package so tests/test_mcp_server.py runs in CI.
-          # The package is an optional runtime dep of mcp_server.py — users
-          # who run the MCP integration install it themselves; CI installs
-          # it so test coverage exists. If mcp install fails (Python 3.13
-          # wheel not yet available, etc.), tests/test_mcp_server.py uses
-          # importorskip and the matrix stays green.
-          pip install mcp || echo "mcp install failed — test_mcp_server.py will importorskip"
-
-      - name: Run tests (shard ${{ matrix.shard }} of 5)
-        run: pytest tests/ -v --timeout=60 --shard-id=${{ matrix.shard }} --num-shards=5
+    with:
+      repo_profile: hermes-webui
+      language: python
+      python_versions: '["${{ matrix.python-version }}"]'
+      install_command: |
+        python -m pip install --upgrade pip
+        pip install "pyyaml>=6.0" pytest pytest-timeout pytest-asyncio pytest-shard
+        # ruff is installed so tests/test_ruff_forward_lint.py runs its E9/F821
+        # tree-clean assertions in-suite (mirrors how eslint is available for
+        # tests/test_static_js_runtime_lint.py). If install fails the test
+        # skips cleanly — it never blocks the matrix.
+        pip install ruff || echo "ruff install failed — test_ruff_forward_lint.py will skip"
+        # Install the `mcp` package so tests/test_mcp_server.py runs in CI.
+        # The package is an optional runtime dep of mcp_server.py — users
+        # who run the MCP integration install it themselves; CI installs
+        # it so test coverage exists. If mcp install fails (Python 3.13
+        # wheel not yet available, etc.), tests/test_mcp_server.py uses
+        # importorskip and the matrix stays green.
+        pip install mcp || echo "mcp install failed — test_mcp_server.py will importorskip"
+      test_command: pytest tests/ -v --timeout=60 --shard-id=${{ matrix.shard }} --num-shards=5
+      actionlint_enabled: false
+      required_check_alias: test
