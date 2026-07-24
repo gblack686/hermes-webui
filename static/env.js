@@ -138,7 +138,15 @@ async function envSave(key) {
 async function envClear(key) {
   const info = _envState.vars[key] || {};
   const label = key + (info.description ? ' — ' + info.description : '');
-  if (!window.confirm('Remove ' + label + ' from the .env file? This cannot be undone.')) return;
+  const ok = (typeof showConfirmDialog === 'function')
+    ? await showConfirmDialog({
+      title: 'Remove environment key',
+      message: 'Remove ' + label + ' from the .env file? This cannot be undone.',
+      confirmLabel: 'Remove',
+      danger: true,
+    })
+    : false;
+  if (!ok) return;
   try {
     await api('/api/env/remove', { method: 'POST', body: JSON.stringify({ key }) });
     info.is_set = false;

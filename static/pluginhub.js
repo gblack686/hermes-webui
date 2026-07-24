@@ -227,7 +227,17 @@ function _pluginHubFocus(name) {
 
 async function _pluginHubAction(name, action) {
   if (_pluginHubBusy) return;
-  if (action === 'remove' && !window.confirm('Remove plugin "' + name + '"? This deletes it from disk.')) return;
+  if (action === 'remove') {
+    const ok = (typeof showConfirmDialog === 'function')
+      ? await showConfirmDialog({
+        title: 'Remove plugin',
+        message: 'Remove plugin "' + name + '"? This deletes it from disk.',
+        confirmLabel: 'Remove',
+        danger: true,
+      })
+      : false;
+    if (!ok) return;
+  }
   _pluginHubBusy = true;
   try {
     await api('/api/plugins/' + encodeURIComponent(name) + '/' + action, { method: 'POST', body: '{}' });
