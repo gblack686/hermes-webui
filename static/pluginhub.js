@@ -255,7 +255,14 @@ async function _pluginHubVisibility(name, hidden) {
 }
 
 async function _pluginHubInstall() {
-  const identifier = window.prompt('Install plugin\n\nEnter a plugin identifier (git URL, git@host:owner/repo, or a registry name):');
+  const identifier = (typeof showPromptDialog === 'function')
+    ? await showPromptDialog({
+      title: 'Install plugin',
+      message: 'Enter a plugin identifier (git URL, git@host:owner/repo, or a registry name):',
+      placeholder: 'owner/repo or https://github.com/owner/repo',
+      confirmLabel: 'Install',
+    })
+    : null;
   if (!identifier || !identifier.trim()) return;
   if (_pluginHubBusy) return;
   _pluginHubBusy = true;
