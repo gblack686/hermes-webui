@@ -227,7 +227,17 @@ function _pluginHubFocus(name) {
 
 async function _pluginHubAction(name, action) {
   if (_pluginHubBusy) return;
-  if (action === 'remove' && !window.confirm('Remove plugin "' + name + '"? This deletes it from disk.')) return;
+  if (action === 'remove') {
+    const ok = (typeof showConfirmDialog === 'function')
+      ? await showConfirmDialog({
+        title: 'Remove plugin',
+        message: 'Remove plugin "' + name + '"? This deletes it from disk.',
+        confirmLabel: 'Remove',
+        danger: true,
+      })
+      : false;
+    if (!ok) return;
+  }
   _pluginHubBusy = true;
   try {
     await api('/api/plugins/' + encodeURIComponent(name) + '/' + action, { method: 'POST', body: '{}' });
@@ -255,7 +265,14 @@ async function _pluginHubVisibility(name, hidden) {
 }
 
 async function _pluginHubInstall() {
-  const identifier = window.prompt('Install plugin\n\nEnter a plugin identifier (git URL, git@host:owner/repo, or a registry name):');
+  const identifier = (typeof showPromptDialog === 'function')
+    ? await showPromptDialog({
+      title: 'Install plugin',
+      message: 'Enter a plugin identifier (git URL, git@host:owner/repo, or a registry name):',
+      placeholder: 'owner/repo or https://github.com/owner/repo',
+      confirmLabel: 'Install',
+    })
+    : null;
   if (!identifier || !identifier.trim()) return;
   if (_pluginHubBusy) return;
   _pluginHubBusy = true;
