@@ -1,50 +1,60 @@
 name: Tests
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+
 jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
-      with:
-        fetch-depth: 0
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: '3.12'
-    - name: Install ruff
-      run: pip install ruff
-    - name: Ensure origin/master ref is available for the diff gate
-      run: git fetch --no-tags --depth=1 origin master || true
-    - name: "Python syntax gate (whole tree \u2014 fails fast on any unparseable .py)"
-      run: python3 -m compileall -q api server.py bootstrap.py mcp_server.py tests scripts
-    - name: Ruff forward gate (new/changed lines only)
-      run: python3 scripts/ruff_lint.py --diff origin/master
-    - name: "Ruff whole-tree report (informational \u2014 never blocks)"
-      if: always()
-      run: python3 scripts/ruff_lint.py --all
-    - name: Set up Node for ESLint runtime guards
-      uses: actions/setup-node@v4
-      with:
-        node-version: '20'
-    - name: Install ESLint
-      run: npm install --no-save eslint@^10
-    - name: ESLint runtime-error gate (no-const-assign / no-import-assign,
-      run: npx eslint --no-config-lookup -c eslint.runtime-guard.config.mjs "static/**/*.js"
-    - name: Scope / undefined-reference gate (#3696)
-      run: python3 scripts/scope_undef_gate.py
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install ruff
+        run: pip install ruff
+
+      - name: Ensure origin/master ref is available for the diff gate
+        run: git fetch --no-tags --depth=1 origin master || true
+
+      - name: Python syntax gate (whole tree — fails fast on any unparseable .py)
+        run: python3 -m compileall -q api server.py bootstrap.py mcp_server.py tests scripts
+
+      - name: Ruff forward gate (new/changed lines only)
+        run: python3 scripts/ruff_lint.py --diff origin/master
+
+      - name: Ruff whole-tree report (informational — never blocks)
+        if: always()
+        run: python3 scripts/ruff_lint.py --all
+
+      - name: Set up Node for ESLint runtime guards
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install ESLint
+        run: npm install --no-save eslint@^10
+
+      - name: ESLint runtime-error gate (no-const-assign / no-import-assign, #3162)
+        run: npx eslint --no-config-lookup -c eslint.runtime-guard.config.mjs "static/**/*.js"
+
+      - name: Scope / undefined-reference gate (#3696)
+        run: python3 scripts/scope_undef_gate.py
+
   test:
     strategy:
       fail-fast: false
       matrix:
-        python-version:
-        - '3.11'
-        - '3.12'
-        - '3.13'
-        shard:
-        - 0
-        - 1
-        - 2
-        - 3
-        - 4
+        python-version: ['3.11', '3.12', '3.13']
+        shard: [0, 1, 2, 3, 4]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -54,31 +64,26 @@ jobs:
       REPO_PROFILE: hermes-webui
       LANGUAGE_HINT: python
     steps:
-    - name: Checkout repository
-      uses: actions/checkout@v4
-      with:
-        fetch-depth: 0
-        persist-credentials: false
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: ${{ matrix.python-version }}
-    - name: Install dependencies
-      run: "python -m pip install --upgrade pip\npip install \"pyyaml>=6.0\" pytest pytest-timeout pytest-asyncio pytest-shard\n\
-        # ruff is installed so tests/test_ruff_forward_lint.py runs its E9/F821\n# tree-clean assertions in-suite (mirrors\
-        \ how eslint is available for\n# tests/test_static_js_runtime_lint.py). If install fails the test\n# skips cleanly\
-        \ \u2014 it never blocks the matrix.\npip install ruff || echo \"ruff install failed \u2014 test_ruff_forward_lint.py\
-        \ will skip\"\n# Install the `mcp` package so tests/test_mcp_server.py runs in CI.\n# The package is an optional runtime\
-        \ dep of mcp_server.py \u2014 users\n# who run the MCP integration install it themselves; CI installs\n# it so test\
-        \ coverage exists. If mcp install fails (Python 3.13\n# wheel not yet available, etc.), tests/test_mcp_server.py uses\n\
-        # importorskip and the matrix stays green.\npip install mcp || echo \"mcp install failed \u2014 test_mcp_server.py\
-        \ will importorskip\""
-    - name: Run test command
-      run: pytest tests/ -v --timeout=60 --shard-id=${{ matrix.shard }} --num-shards=5
-'on':
-  pull_request:
-    branches:
-    - master
-  push:
-    branches:
-    - master
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install "pyyaml>=6.0" pytest pytest-timeout pytest-asyncio pytest-shard
+          # ruff is installed so tests/test_ruff_forward_lint.py runs its E9/F821
+          # tree-clean assertions in-suite. If install fails the test skips cleanly.
+          pip install ruff || echo "ruff install failed — test_ruff_forward_lint.py will skip"
+          # Install the optional MCP package so tests/test_mcp_server.py runs in CI.
+          pip install mcp || echo "mcp install failed — test_mcp_server.py will importorskip"
+
+      - name: Run test command
+        run: pytest tests/ -v --timeout=60 --shard-id=${{ matrix.shard }} --num-shards=5
