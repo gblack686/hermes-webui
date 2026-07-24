@@ -1,37 +1,32 @@
 name: gbauto Tests
-
-# Fast, focused PR signal for the gbauto migration test suite. Runs ONLY the
-# gbauto module tests on a single Python version (3.12). These tests are
-# hermetic and degrade-safe: no secrets, no network. The full matrix suite in
-# tests.yml (ubuntu, py3.11/3.12/3.13, 5 shards) still covers everything —
-# this job just gives contributors a quick green/red on the gbauto modules.
-
-on:
-  push:
-  pull_request:
-
 jobs:
   gbauto-tests:
     name: gbauto-tests
-    uses: gbauto/gbautomation/.github/workflows/reusable-pr-gate.yml@5bcb4f40e0dc65d5c5f838bbd16794bda185940d
-    with:
-      repo_profile: hermes-webui
-      language: python
-      python_versions: '["3.12"]'
-      install_command: |
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      REPO_PROFILE: hermes-webui
+      LANGUAGE_HINT: python
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Install dependencies
+      run: |-
         python -m pip install --upgrade pip
         pip install -r requirements-dev.txt
-      test_command: >-
-        python -m pytest -q
-        tests/test_snapshot.py
-        tests/test_supabase_health.py
-        tests/test_langfuse_bridge.py
-        tests/test_gcs_documents.py
-        tests/test_agent_config_schema.py
-        tests/test_env_vars.py
-        tests/test_gbauto_agent_profiles.py
-        tests/test_achievements.py
-        tests/test_sankey_explorer.py
-        tests/test_dashboard_probe.py
-      actionlint_enabled: false
-      required_check_alias: gbauto-tests
+    - name: Run test command
+      run: |-
+        python -m pytest -q tests/test_snapshot.py tests/test_supabase_health.py tests/test_langfuse_bridge.py tests/test_gcs_documents.py tests/test_agent_config_schema.py tests/test_env_vars.py tests/test_gbauto_agent_profiles.py tests/test_achievements.py tests/test_sankey_explorer.py tests/test_dashboard_probe.py
+'on':
+  push: null
+  pull_request: null
